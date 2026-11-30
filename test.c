@@ -34,6 +34,7 @@ int main(void)
 	char name[16];
 	char mode;
 	int n;
+	char dirName[16];
 
 	printf("=========== SIMPLIFIED FILE SYSTEM =============\n");
 		printf("Currently supports: \n");
@@ -42,10 +43,14 @@ int main(void)
 		printf("- CLOSE\n");
 		printf("- READ [number]\n");
 		printf("- SEEK [number]\n");
+		printf("- CD\n");
 		printf("- DIR\n");
+		printf("- ROOT\n");
 		printf("- EXIT\n");
 
 	do {
+		getDirName(currDir, dirName);
+		printf("Current Directory: %s \n", dirName);
 		printf("Enter a command > ");
 		// prevent infinite loop if scanf fails
 		if (scanf("%15s", cmd) != 1) {
@@ -66,7 +71,13 @@ int main(void)
 		} else if (strcmp(cmd, "SEEK") == 0) {
 			scanf("%d", &n);
 			seekCmd(n);
-		} else if (strcmp(cmd, "EXIT") != 0) {
+		} else if (strcmp(cmd, "CD") == 0) {
+			scanf("%s", name);
+			cdCmd(name);
+		} else if (strcmp(cmd, "ROOT") == 0) {
+			rootCmd();
+		} 
+		else if (strcmp(cmd, "EXIT") != 0) {
 			printf("ERROR: Please enter a valid command.\n");
 		}
 		printf("\n");

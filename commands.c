@@ -8,13 +8,19 @@
 
 
 /*
- * TODO: CREATE, DELETE, WRITE, CD, EXIT, COMMAND_LOOP
+ * TODO: DELETE, WRITE, CD, EXIT, COMMAND_LOOP
  */
 
 
 
-void createCmd(char mode, const char *name) { //TODO NEED TO STILL FIGURE OUT EXTENDING
+void createCmd(char mode, const char *name) {
 	int sec, index;
+
+	if (strlen(name) > CHAR_LIM) { 
+		printf("ERROR: file name character limit is 8\n");
+		return;
+
+	}
 
 	if (findEntry(currDir, name, &sec, &index)) {
 		printf("ERROR: directory already contains file with same name\n");
@@ -48,7 +54,7 @@ void createCmd(char mode, const char *name) { //TODO NEED TO STILL FIGURE OUT EX
 			return;
 		}
 
-		initDir(newSector, -1);
+		initDir(newSector, currDir);
 		createEntry(s, i, 'D', name, newSector, 0);
 	}
 }
@@ -215,10 +221,21 @@ void dirCmd(void)
 }
 
 
-void cdCmd(void) {
-	/*
-	 * TODO: CD changes the current directory to the named subdirectory. Verify that the entry exists and has type D. Your program must allow navigation into nested subdirectories by issuing successive CD commands.
-	 */
+void cdCmd(const char *name) {
+	int sec, index;
+
+	if (!findEntry(currDir, name, &sec, &index)) {
+		printf("ERROR: Directory not found. \n");
+		return;
+	}
+
+	if (sector[sec].directory.dir[index].type != 'D') {
+        printf("ERROR: Not a directory, is a normal file\n");
+        return;
+    }
+
+    currDir = sector[sec].directory.dir[index].link;
+	
 }
 
 // ROOT changes the current directory to sector 0.

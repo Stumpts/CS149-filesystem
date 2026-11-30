@@ -10,6 +10,7 @@
 #define NUM_SECTORS 100
 #define DIRECTORY_ENTRIES 25
 #define DATA_SIZE 504
+#define CHAR_LIM 8
 
 //disk block
 union block {
@@ -65,6 +66,7 @@ bool findEntry(int dir, const char *name, int *sec, int *index);
 int getSector(int first, int k);
 void release(void);
 void createEntry(int s, int i, char type, const char *name, int link, short size);
+void getDirName(int dir, char *name);
 
 //free sector funcs
 void buildList(void);
@@ -72,7 +74,7 @@ void insert(int sectorNum);
 int removeSector(void);
 
 //commands
-void createCmd(char mode, const char *name); //almost done need to do extension
+void createCmd(char mode, const char *name); //done
 void deleteCmd(void); //not done
 void openCmd(char mode, const char *name); //done
 void closeCmd(void); //done
@@ -80,7 +82,7 @@ void readCmd(int n); //done
 void writeCmd(void); //not done
 void seekCmd(int p); //done
 void dirCmd(void); //done
-void cdCmd(void); //not done
+void cdCmd(const char *name); //done
 void rootCmd(void); //done
 void exitCmd(void); //done
 void runCommandLoop(void); //no done

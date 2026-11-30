@@ -73,4 +73,22 @@ void createEntry(int s, int i, char type, const char *name, int link, short size
     sector[s].directory.free--;
 }
 
+
+void getDirName(int dir, char *name) {
+    if (dir == 0) {
+        strcpy(name, "root");
+        return;
+    }
+
+    int parent = sector[dir].directory.back;
+
+    for (int i = 0; i < DIRECTORY_ENTRIES; i++) {
+        if (sector[parent].directory.dir[i].link == dir &&
+            sector[parent].directory.dir[i].type == 'D') {
+
+            strcpy(name, sector[parent].directory.dir[i].name);
+            return;
+        }
+    }
+}
 #endif
