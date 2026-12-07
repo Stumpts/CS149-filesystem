@@ -5,6 +5,7 @@
 #include <string.h>
 #include "fileSystem.h"
 
+static char currPath[1024] = "root";
 /**
  * Search a directory for an occupied entry with a given name. Returns true if found.
  * dir - first sector of the directory to search
@@ -15,9 +16,9 @@
 bool findEntry(int dir, const char *name, int *sec, int *index) {
 	int s = dir;
 	// for every sector in the directory
-	for (int j = 0; j < 100; j++) {
+	for (int j = 0; j < NUM_SECTORS; j++) {
 		// check all 25 entries
-		for (int i = 0; i < 25; i++) {
+		for (int i = 0; i < DIRECTORY_ENTRIES; i++) {
 			if (sector[s].directory.dir[i].type != 'F' &&
 				       	strcmp(sector[s].directory.dir[i].name, name) == 0) {
 				*sec = s;
@@ -91,4 +92,30 @@ void getDirName(int dir, char *name) {
         }
     }
 }
+
+void resetPath(void) {
+	strcpy(currPath, "root");
+}
+
+void addToPath(const char *name) {
+	int used = strlen(currPath);
+	int nameLen = strlen(name);
+	if (used + 1 + nameLen + 1 > (int) sizeof currPath) {
+		return;
+	}
+	strcat(currPath, "/");
+	strcat(currPath, name);
+}
+
+const char *getPath(void) {
+	return currPath;
+}
+
+const char *getOpenFileName(void) {
+	if (!openFile.isOpen) {
+		return NULL;
+	}
+	return sector[openFile.dirSector].directory.dir[openFile.entry].name;
+}
+
 #endif

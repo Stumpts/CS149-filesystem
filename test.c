@@ -23,6 +23,22 @@ void addFile(int i, const char *name, int len, int s1, int s2)
 	}
 }
 
+void printCmds()
+{
+	printf("=========== SIMPLIFIED FILE SYSTEM =============\n");
+		printf("Currently supports: \n");
+		printf("- CREATE [U/D] [filename]\n");
+		printf("- OPEN [I/O/U] [filename]\n");
+		printf("- CLOSE\n");
+		printf("- READ [number]\n");
+		printf("- SEEK [number]\n");
+		printf("- CD\n");
+		printf("- DIR\n");
+		printf("- ROOT\n");
+		printf("- CMDS (reprints command list)\n");
+		printf("- EXIT\n\n");
+}
+
 int main(void)
 {
 	initSystem();
@@ -36,22 +52,13 @@ int main(void)
 	int n;
 	char dirName[16];
 
-	printf("=========== SIMPLIFIED FILE SYSTEM =============\n");
-		printf("Currently supports: \n");
-		printf("- CREATE [U/D] [filename]\n");
-		printf("- OPEN [I/O/U] [filename]\n");
-		printf("- CLOSE\n");
-		printf("- READ [number]\n");
-		printf("- SEEK [number]\n");
-		printf("- CD\n");
-		printf("- DIR\n");
-		printf("- ROOT\n");
-		printf("- EXIT\n");
-
+	printCmds();
 	do {
-		getDirName(currDir, dirName);
-		printf("Current Directory: %s \n", dirName);
-		printf("Enter a command > ");
+		
+		//getDirName(currDir, dirName);
+
+		printf("%s> ", getPath());
+		
 		// prevent infinite loop if scanf fails
 		if (scanf("%15s", cmd) != 1) {
             strcpy(cmd, "EXIT");
@@ -76,6 +83,9 @@ int main(void)
 			cdCmd(name);
 		} else if (strcmp(cmd, "ROOT") == 0) {
 			rootCmd();
+		} 
+		 else if (strcmp(cmd, "CMDS") == 0) {
+			printCmds();
 		} 
 		else if (strcmp(cmd, "EXIT") != 0) {
 			printf("ERROR: Please enter a valid command.\n");
