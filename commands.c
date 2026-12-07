@@ -37,7 +37,7 @@ void createCmd(char mode, const char *name) {
     }
 
 	int i;
-    for (i = 0; i < 25; i++) {
+    for (i = 0; i < DIRECTORY_ENTRIES; i++) {
         if (sector[s].directory.dir[i].type == 'F') {
             break;
         }
@@ -78,7 +78,7 @@ void deleteCmd(void) {
 void openCmd(char mode, const char *name) {
 	int sec, index; // If the file is found, sec and index will be filled in with values
 	if (openFile.isOpen) {
-		printf("ERROR: A file is already open.\n");
+		printf("ERROR: A file called %s is already open.\n", getOpenFileName());
 		return;
 	}
 	if (mode != 'I' && mode != 'O' && mode != 'U') {
@@ -106,7 +106,7 @@ void openCmd(char mode, const char *name) {
 	} else {
 		openFile.pos = 0;
 	}
-	printf("File has been opened.\n");
+	printf("File %s has been opened.\n", name);
 }
 
 /**
@@ -117,8 +117,8 @@ void closeCmd(void) {
 		printf("ERROR: No file is open.\n");
 		return;
 	}
+	printf("File %s has been closed.\n", getOpenFileName());
 	openFile.isOpen = false;
-	printf("File has been closed.\n");
 }
 
 
@@ -134,7 +134,7 @@ void readCmd(int n) {
 	}
 	// only I or U mode allows reading
 	if ((openFile.mode != 'I') && (openFile.mode != 'U')) {
-		printf("ERROR: Opened file is not open for reading.\n");
+		printf("ERROR: Opened file %s is not open for reading.\n", getOpenFileName());
 		return;
 	}
 	// get openFile info
@@ -146,16 +146,16 @@ void readCmd(int n) {
 	}
 
 	// get the current sector
-	s = getSector(s, openFile.pos / 504);
+	s = getSector(s, openFile.pos / DATA_SIZE);
 	// print n characters from the file starting from the openFile's position
 	for (int i = 0; i < n; i++) {
 		int p = openFile.pos + i;
-		// if the position is past 504 for that sector, move to the next sector
-		if (p > 0 && p % 504 == 0)
+		// if the position is past data size for that sector, move to the next sector
+		if (p > 0 && p % DATA_SIZE == 0)
 		{
 			s = sector[s].data.frwdf;
 		}
-		printf("%c", sector[s].data.userdata[p % 504]);
+		printf("%c", sector[s].data.userdata[p % DATA_SIZE]);
 	}
 	printf("\n%d bytes read.\n", n);
 	openFile.pos += n;
@@ -196,10 +196,10 @@ void dirCmd(void)
 {
 	int shown = 0; // count how many entries get printed
 	int s = currDir; // sector being listed (the current directory)
-	printf("%-5s  %-4s  %-8s  %-5s  %-6s\n", "Entry", "Type", "Name", "Link", "Size");
+	printf("\n%-5s  %-4s  %-8s  %-5s  %-6s\n", "Entry", "Type", "Name", "Link", "Size");
 	int entryNum = 0;
 	do {
-		for (int i = 0; i < 25; i++) {
+		for (int i = 0; i < DIRECTORY_ENTRIES; i++) {
 			char type = sector[s].directory.dir[i].type;
 			const char *name = sector[s].directory.dir[i].name;
 			int link = sector[s].directory.dir[i].link;
@@ -216,7 +216,7 @@ void dirCmd(void)
 		s = sector[s].directory.frwd; // move to next sector
 	} while (s > 0);
 	if (shown == 0) {
-		printf("This directory is empty.");
+		printf("\n[This directory is empty.]");
 	}
 }
 
@@ -235,12 +235,14 @@ void cdCmd(const char *name) {
     }
 
     currDir = sector[sec].directory.dir[index].link;
+	addToPath(name);
 	
 }
 
 // ROOT changes the current directory to sector 0.
 void rootCmd(void) {
 	currDir = 0;
+	resetPath();
 }
 
 //EXIT terminates the program after releasing dynamically allocated management nodes.

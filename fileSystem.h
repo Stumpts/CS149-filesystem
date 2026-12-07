@@ -67,6 +67,10 @@ int getSector(int first, int k);
 void release(void);
 void createEntry(int s, int i, char type, const char *name, int link, short size);
 void getDirName(int dir, char *name);
+void resetPath(void);
+void addToPath(const char *name);
+const char *getPath(void);
+const char *getOpenFileName(void);
 
 //free sector funcs
 void buildList(void);

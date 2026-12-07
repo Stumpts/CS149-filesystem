@@ -64,7 +64,7 @@ int removeSector(void) {
 
 //insert free sector back in
 void insert(int sectorNum) {
-    if (sectorNum <= 0 || sectorNum >= 100) {
+    if (sectorNum <= 0 || sectorNum >= NUM_SECTORS) {
         return;
     }
 
@@ -94,7 +94,7 @@ void insert(int sectorNum) {
 	sector[s].directory.free = 25;
 
 	// mark and initialize all 25 directory entries
-	for (int i = 0; i < 25; ++i) {
+	for (int i = 0; i < DIRECTORY_ENTRIES; ++i) {
 		sector[s].directory.dir[i].type = 'F';
 		sector[s].directory.dir[i].name[0] = '\0'; // null-terminated
 		sector[s].directory.dir[i].link = 0; // empty
