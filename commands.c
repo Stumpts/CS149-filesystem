@@ -78,7 +78,7 @@ void deleteCmd(void) {
 void openCmd(char mode, const char *name) {
 	int sec, index; // If the file is found, sec and index will be filled in with values
 	if (openFile.isOpen) {
-		printf("ERROR: A file is already open.\n");
+		printf("ERROR: A file called %s is already open.\n", getOpenFileName());
 		return;
 	}
 	if (mode != 'I' && mode != 'O' && mode != 'U') {
@@ -134,7 +134,7 @@ void readCmd(int n) {
 	}
 	// only I or U mode allows reading
 	if ((openFile.mode != 'I') && (openFile.mode != 'U')) {
-		printf("ERROR: Opened file is not open for reading.\n");
+		printf("ERROR: Opened file %s is not open for reading.\n", getOpenFileName());
 		return;
 	}
 	// get openFile info
