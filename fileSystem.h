@@ -71,6 +71,11 @@ void resetPath(void);
 void addToPath(const char *name);
 const char *getPath(void);
 const char *getOpenFileName(void);
+void clearEntry(int sec, int index);
+void freeFileSectors(int link, int size);
+int directoryIsEmpty(int dirSector);
+void freeDirectorySectors(int dirSector);
+char *readRestOfLine(void);
 
 //free sector funcs
 void buildList(void);
@@ -79,11 +84,11 @@ int removeSector(void);
 
 //commands
 void createCmd(char mode, const char *name); //done
-void deleteCmd(void); //not done
+void deleteCmd(void); //done
 void openCmd(char mode, const char *name); //done
 void closeCmd(void); //done
 void readCmd(int n); //done
-void writeCmd(void); //not done
+void writeCmd(void); //done
 void seekCmd(int p); //done
 void dirCmd(void); //done
 void cdCmd(const char *name); //done

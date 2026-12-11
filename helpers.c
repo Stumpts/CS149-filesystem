@@ -2,6 +2,7 @@
 #define HELPERS_C
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "fileSystem.h"
 
@@ -116,6 +117,94 @@ const char *getOpenFileName(void) {
 		return NULL;
 	}
 	return sector[openFile.dirSector].directory.dir[openFile.entry].name;
+}
+
+void clearEntry(int sec, int index) {
+	sector[sec].directory.dir[index].type = 'F';
+	sector[sec].directory.dir[index].name[0] = '\0';
+	sector[sec].directory.dir[index].link = 0;
+	sector[sec].directory.dir[index].size = 0;
+	sector[sec].directory.free++;
+}
+
+/* Free every data sector that holds the file's size bytes. */
+void freeFileSectors(int link, int size) {
+	int s = link;
+	int remaining = size;
+
+	while (s > 0 && remaining > 0) {
+		int next = 0;
+		if (remaining > DATA_SIZE) {
+			next = sector[s].data.frwdf;
+		}
+		insert(s);
+		remaining -= DATA_SIZE;
+		s = next;
+	}
+}
+
+/* True when every entry in the directory chain is free. */
+int directoryIsEmpty(int dirSector) {
+	int s = dirSector;
+
+	while (s > 0) {
+		for (int i = 0; i < DIRECTORY_ENTRIES; i++) {
+			if (sector[s].directory.dir[i].type != 'F') {
+				return 0;
+			}
+		}
+		if (sector[s].directory.frwd <= 0) {
+			break;
+		}
+		s = sector[s].directory.frwd;
+	}
+	return 1;
+}
+
+void freeDirectorySectors(int dirSector) {
+	int s = dirSector;
+
+	while (s > 0) {
+		int next = sector[s].directory.frwd;
+		insert(s);
+		if (next <= 0) {
+			break;
+		}
+		s = next;
+	}
+}
+
+/* Remainder of the current input line, without the trailing newline. */
+char *readRestOfLine(void) {
+	size_t cap = 128;
+	size_t len = 0;
+	char *buf = malloc(cap);
+	int c;
+
+	if (buf == NULL) {
+		return NULL;
+	}
+
+	while ((c = getchar()) != '\n' && c != EOF) {
+		if (c == '\r') {
+			continue;
+		}
+		if (len + 1 >= cap) {
+			size_t ncap = cap * 2;
+			char *grown = realloc(buf, ncap);
+			if (grown == NULL) {
+				free(buf);
+				while ((c = getchar()) != '\n' && c != EOF) {
+				}
+				return NULL;
+			}
+			buf = grown;
+			cap = ncap;
+		}
+		buf[len++] = (char)c;
+	}
+	buf[len] = '\0';
+	return buf;
 }
 
 #endif
