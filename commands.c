@@ -2,13 +2,15 @@
 #define COMMANDS_C
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <limits.h>
 #include "fileSystem.h"
 
 
 
 /*
- * TODO: DELETE, WRITE, CD, EXIT, COMMAND_LOOP
+ * TODO: COMMAND_LOOP
  */
 
 
@@ -59,15 +61,57 @@ void createCmd(char mode, const char *name) {
 	}
 }
 
-void deleteCmd(void) {
-/*
- * TODO: DELETE removes the specified regular file or empty subdirectory. 
- * For a regular file, follow the complete chain of data sectors and return every allocated sector to the free list. 
- * Mark its directory entry F and update the directory's free count. 
- * A directory may be deleted only if it contains no files or subdirectories. 
- * The root directory may not be deleted. 
- * Do not delete the currently open file.
+/**
+ * DELETE removes the specified regular file or empty subdirectory.
+ * Reads the name from the command line.
  */
+void deleteCmd(void) {
+	char name[16];
+	int sec, index;
+
+	if (scanf("%15s", name) != 1) {
+		printf("ERROR: Missing file name.\n");
+		return;
+	}
+	if (strlen(name) > CHAR_LIM) {
+		printf("ERROR: file name character limit is 8\n");
+		return;
+	}
+	if (!findEntry(currDir, name, &sec, &index)) {
+		printf("ERROR: File not found.\n");
+		return;
+	}
+	if (openFile.isOpen && openFile.dirSector == sec && openFile.entry == index) {
+		printf("ERROR: Cannot delete the currently open file.\n");
+		return;
+	}
+
+	char type = sector[sec].directory.dir[index].type;
+	int link = sector[sec].directory.dir[index].link;
+	int size = sector[sec].directory.dir[index].size;
+
+	if (type == 'D') {
+		if (link == 0) {
+			printf("ERROR: Cannot delete the root directory.\n");
+			return;
+		}
+		if (link == currDir) {
+			printf("ERROR: Cannot delete the current directory.\n");
+			return;
+		}
+		if (!directoryIsEmpty(link)) {
+			printf("ERROR: Directory is not empty.\n");
+			return;
+		}
+		freeDirectorySectors(link);
+	} else if (type == 'U') {
+		freeFileSectors(link, size);
+	} else {
+		printf("ERROR: Cannot delete this entry.\n");
+		return;
+	}
+
+	clearEntry(sec, index);
 }
 
 /**
@@ -161,15 +205,181 @@ void readCmd(int n) {
 	openFile.pos += n;
 }
 
+/**
+ * WRITE places n bytes at the current position of the open file.
+ * Input form: WRITE <count> <data>
+ * One space separates the count from the data, so a leading space in the
+ * data is preserved (WRITE 6  WORLD writes " WORLD").
+ */
 void writeCmd(void) {
-	/*
-	 * TODO: WRITE places the specified number of bytes at the current position of the open file. 
-	 * In the second example, the six bytes consist of a leading space followed by WORLD. 
-	 * The program must preserve spaces in the data, allocate additional sectors when necessary, connect the data-sector links, update the file position, and increase the file size when a write extends beyond the previous end of the file. 
-	 * Only files opened in O or U mode may be written.
-	 * Use a consistent command parser that distinguishes the byte count from the data. 
-	 * For this project, WRITE input may be limited to printable characters entered on one line. Reject a command if fewer data bytes are provided than requested.
-	*/
+	char *line = readRestOfLine();
+	char *p;
+	char *end;
+	long count;
+	int n;
+	char *data;
+
+	if (line == NULL) {
+		printf("ERROR: Invalid byte count.\n");
+		return;
+	}
+
+	p = line;
+	while (*p == ' ' || *p == '\t') {
+		p++;
+	}
+	if (*p == '\0') {
+		printf("ERROR: Invalid byte count.\n");
+		free(line);
+		return;
+	}
+
+	count = strtol(p, &end, 10);
+	if (end == p || count < 0 || count > SHRT_MAX) {
+		printf("ERROR: Invalid byte count.\n");
+		free(line);
+		return;
+	}
+	n = (int)count;
+
+	data = end;
+	if (n > 0) {
+		if (*data != ' ' && *data != '\t') {
+			printf("ERROR: Fewer data bytes provided than requested.\n");
+			free(line);
+			return;
+		}
+		data++;
+		if ((int)strlen(data) < n) {
+			printf("ERROR: Fewer data bytes provided than requested.\n");
+			free(line);
+			return;
+		}
+		for (int i = 0; i < n; i++) {
+			unsigned char ch = (unsigned char)data[i];
+			if (ch < 32 || ch > 126) {
+				printf("ERROR: Data must be printable characters.\n");
+				free(line);
+				return;
+			}
+		}
+	}
+
+	if (!openFile.isOpen) {
+		printf("ERROR: No file is open.\n");
+		free(line);
+		return;
+	}
+	if (openFile.mode != 'O' && openFile.mode != 'U') {
+		printf("ERROR: Opened file %s is not open for writing.\n", getOpenFileName());
+		free(line);
+		return;
+	}
+	if (n == 0) {
+		printf("0 bytes written.\n");
+		free(line);
+		return;
+	}
+
+	{
+		int oldSize = sector[openFile.dirSector].directory.dir[openFile.entry].size;
+		int link = sector[openFile.dirSector].directory.dir[openFile.entry].link;
+		int endPos = openFile.pos + n;
+		int existing = 0;
+		int sectorsNeeded;
+		int need;
+		int prev;
+		int *ids;
+
+		if (endPos > SHRT_MAX) {
+			printf("ERROR: Write exceeds maximum file size.\n");
+			free(line);
+			return;
+		}
+
+		if (oldSize > 0 && link > 0) {
+			existing = (oldSize + DATA_SIZE - 1) / DATA_SIZE;
+		}
+		sectorsNeeded = (endPos + DATA_SIZE - 1) / DATA_SIZE;
+		need = sectorsNeeded - existing;
+		if (need < 0) {
+			need = 0;
+		}
+
+		prev = 0;
+		if (existing > 0) {
+			prev = link;
+			for (int i = 1; i < existing && prev > 0; i++) {
+				prev = sector[prev].data.frwdf;
+			}
+		}
+
+		ids = NULL;
+		if (need > 0) {
+			ids = malloc((size_t)need * sizeof(int));
+			if (ids == NULL) {
+				printf("ERROR: No free sectors.\n");
+				free(line);
+				return;
+			}
+			for (int k = 0; k < need; k++) {
+				int neu = removeSector();
+				if (neu == -1) {
+					for (int j = 0; j < k; j++) {
+						insert(ids[j]);
+					}
+					free(ids);
+					printf("ERROR: No free sectors.\n");
+					free(line);
+					return;
+				}
+				ids[k] = neu;
+			}
+			for (int k = 0; k < need; k++) {
+				int neu = ids[k];
+				memset(sector[neu].data.userdata, 0, DATA_SIZE);
+				sector[neu].data.backf = prev;
+				sector[neu].data.frwdf = 0;
+				if (prev == 0) {
+					sector[openFile.dirSector].directory.dir[openFile.entry].link = neu;
+				} else {
+					sector[prev].data.frwdf = neu;
+				}
+				prev = neu;
+			}
+			free(ids);
+		}
+
+		{
+			int s = sector[openFile.dirSector].directory.dir[openFile.entry].link;
+			s = getSector(s, openFile.pos / DATA_SIZE);
+			if (s <= 0) {
+				printf("ERROR: No free sectors.\n");
+				free(line);
+				return;
+			}
+			for (int i = 0; i < n; i++) {
+				int pos = openFile.pos + i;
+				if (i > 0 && pos % DATA_SIZE == 0) {
+					s = sector[s].data.frwdf;
+					if (s <= 0) {
+						printf("ERROR: No free sectors.\n");
+						free(line);
+						return;
+					}
+				}
+				sector[s].data.userdata[pos % DATA_SIZE] = data[i];
+			}
+		}
+
+		openFile.pos = endPos;
+		if (endPos > oldSize) {
+			sector[openFile.dirSector].directory.dir[openFile.entry].size = (short)endPos;
+		}
+	}
+
+	printf("%d bytes written.\n", n);
+	free(line);
 }
 
 

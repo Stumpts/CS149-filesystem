@@ -28,9 +28,11 @@ void printCmds()
 	printf("=========== SIMPLIFIED FILE SYSTEM =============\n");
 		printf("Currently supports: \n");
 		printf("- CREATE [U/D] [filename]\n");
+		printf("- DELETE [filename]\n");
 		printf("- OPEN [I/O/U] [filename]\n");
 		printf("- CLOSE\n");
 		printf("- READ [number]\n");
+		printf("- WRITE [number] [data]\n");
 		printf("- SEEK [number]\n");
 		printf("- CD\n");
 		printf("- DIR\n");
@@ -72,9 +74,13 @@ int main(void)
 		} else if (strcmp(cmd, "OPEN") == 0) {
 			scanf(" %c %15s", &mode, name);
 			openCmd(mode, name);
+		} else if (strcmp(cmd, "DELETE") == 0) {
+			deleteCmd();
 		} else if (strcmp(cmd, "READ") == 0) {
 			scanf("%d", &n);
 			readCmd(n);
+		} else if (strcmp(cmd, "WRITE") == 0) {
+			writeCmd();
 		} else if (strcmp(cmd, "SEEK") == 0) {
 			scanf("%d", &n);
 			seekCmd(n);
