@@ -65,11 +65,11 @@ void createCmd(char mode, const char *name) {
  * DELETE removes the specified regular file or empty subdirectory.
  * Reads the name from the command line.
  */
-void deleteCmd(void) {
-	char name[16];
+void deleteCmd(char *name) {
+	//char name[16];
 	int sec, index;
 
-	if (scanf("%15s", name) != 1) {
+	if ((name == NULL) || (strlen(name) <= 0)) {
 		printf("ERROR: Missing file name.\n");
 		return;
 	}
@@ -211,8 +211,8 @@ void readCmd(int n) {
  * One space separates the count from the data, so a leading space in the
  * data is preserved (WRITE 6  WORLD writes " WORLD").
  */
-void writeCmd(void) {
-	char *line = readRestOfLine();
+void writeCmd(char *line) {
+	//char *line = readRestOfLine();
 	char *p;
 	char *end;
 	long count;
@@ -243,6 +243,7 @@ void writeCmd(void) {
 	n = (int)count;
 
 	data = end;
+
 	if (n > 0) {
 		if (*data != ' ' && *data != '\t') {
 			printf("ERROR: Fewer data bytes provided than requested.\n");
