@@ -112,7 +112,6 @@ void deleteCmd(char *name) {
 	}
 
 	clearEntry(sec, index);
-	printf("%s has been deleted.\n", name);
 }
 
 /**
