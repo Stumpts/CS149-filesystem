@@ -84,11 +84,11 @@ int removeSector(void);
 
 //commands
 void createCmd(char mode, const char *name); //done
-void deleteCmd(void); //done
+void deleteCmd(char *name); //done
 void openCmd(char mode, const char *name); //done
 void closeCmd(void); //done
 void readCmd(int n); //done
-void writeCmd(void); //done
+void writeCmd(char *line); //done
 void seekCmd(int p); //done
 void dirCmd(void); //done
 void cdCmd(const char *name); //done
