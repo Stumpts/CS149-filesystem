@@ -29,11 +29,11 @@ int main(void)
 	char name[16];
 	char mode;
 	int n;
-	char dirName[16];
 
 	printCmds();
 	do {
 		
+
 		printf("%s> ", getPath());
 		
 		// prevent infinite loop if scanf fails
