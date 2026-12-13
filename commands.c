@@ -21,13 +21,13 @@ void createCmd(char mode, const char *name) {
 	if (strlen(name) > CHAR_LIM) { 
 		printf("ERROR: file name character limit is 8\n");
 		return;
-
 	}
 
 	if (findEntry(currDir, name, &sec, &index)) {
 		printf("ERROR: directory already contains file with same name\n");
 		return;
 	}
+
 	if (mode != 'U' && mode != 'D') {
 		printf("ERROR: Invalid mode. Must be U or D\n");
 		return;
@@ -44,6 +44,28 @@ void createCmd(char mode, const char *name) {
             break;
         }
     }
+
+	if (i == DIRECTORY_ENTRIES) {
+
+		int newDir = removeSector();
+
+		if (newDir == -1) {
+			printf("ERROR: No free sectors.\n");
+			return;
+		}
+
+		initDir(newDir, currDir);
+
+		int prev = currDir;
+
+		while (sector[prev].directory.frwd != -1) {
+			prev = sector[prev].directory.frwd;
+		}
+
+		sector[prev].directory.frwd = newDir;
+		s = newDir;
+		i = 0;
+	}
 
 	if (mode == 'U') {
 		createEntry(s, i, 'U', name, 0, 0);

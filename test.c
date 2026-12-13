@@ -52,12 +52,10 @@ int main(void)
 	char name[16];
 	char mode;
 	int n;
-	char dirName[16];
 
 	printCmds();
 	do {
 		
-		//getDirName(currDir, dirName);
 
 		printf("%s> ", getPath());
 		
