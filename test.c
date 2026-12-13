@@ -30,6 +30,20 @@ int main(void)
 	char mode;
 	int n;
 
+	// Test loop to fill up the file system
+	/*int NUMFILES = 100;
+	for (int i = 0; i < NUMFILES; ++i)
+	{
+		char fname[8] = "F";
+		snprintf(fname, sizeof(fname), "F%d", i);
+		createCmd('U', fname);
+		openCmd('U', fname);
+		writeCmd("5 HELLO");
+		seekCmd(0);
+		readCmd(10);
+		closeCmd();
+	}*/
+
 	printCmds();
 	do {
 		
@@ -58,6 +72,7 @@ int main(void)
 		} else if (strcmp(cmd, "WRITE") == 0) {
 			char *line = readRestOfLine();
 			writeCmd(line);
+			free(line);
 		} else if (strcmp(cmd, "SEEK") == 0) {
 			scanf("%d", &n);
 			seekCmd(n);

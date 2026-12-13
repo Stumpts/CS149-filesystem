@@ -234,7 +234,6 @@ void readCmd(int n) {
  * data is preserved (WRITE 6  WORLD writes " WORLD").
  */
 void writeCmd(char *line) {
-	//char *line = readRestOfLine();
 	char *p;
 	char *end;
 	long count;
@@ -252,14 +251,12 @@ void writeCmd(char *line) {
 	}
 	if (*p == '\0') {
 		printf("ERROR: Invalid byte count.\n");
-		free(line);
 		return;
 	}
 
 	count = strtol(p, &end, 10);
 	if (end == p || count < 0 || count > SHRT_MAX) {
 		printf("ERROR: Invalid byte count.\n");
-		free(line);
 		return;
 	}
 	n = (int)count;
@@ -269,20 +266,17 @@ void writeCmd(char *line) {
 	if (n > 0) {
 		if (*data != ' ' && *data != '\t') {
 			printf("ERROR: Fewer data bytes provided than requested.\n");
-			free(line);
 			return;
 		}
 		data++;
 		if ((int)strlen(data) < n) {
 			printf("ERROR: Fewer data bytes provided than requested.\n");
-			free(line);
 			return;
 		}
 		for (int i = 0; i < n; i++) {
 			unsigned char ch = (unsigned char)data[i];
 			if (ch < 32 || ch > 126) {
 				printf("ERROR: Data must be printable characters.\n");
-				free(line);
 				return;
 			}
 		}
@@ -290,17 +284,14 @@ void writeCmd(char *line) {
 
 	if (!openFile.isOpen) {
 		printf("ERROR: No file is open.\n");
-		free(line);
 		return;
 	}
 	if (openFile.mode != 'O' && openFile.mode != 'U') {
 		printf("ERROR: Opened file %s is not open for writing.\n", getOpenFileName());
-		free(line);
 		return;
 	}
 	if (n == 0) {
 		printf("0 bytes written.\n");
-		free(line);
 		return;
 	}
 
@@ -316,7 +307,6 @@ void writeCmd(char *line) {
 
 		if (endPos > SHRT_MAX) {
 			printf("ERROR: Write exceeds maximum file size.\n");
-			free(line);
 			return;
 		}
 
@@ -342,7 +332,6 @@ void writeCmd(char *line) {
 			ids = malloc((size_t)need * sizeof(int));
 			if (ids == NULL) {
 				printf("ERROR: No free sectors.\n");
-				free(line);
 				return;
 			}
 			for (int k = 0; k < need; k++) {
@@ -353,7 +342,6 @@ void writeCmd(char *line) {
 					}
 					free(ids);
 					printf("ERROR: No free sectors.\n");
-					free(line);
 					return;
 				}
 				ids[k] = neu;
@@ -378,7 +366,6 @@ void writeCmd(char *line) {
 			s = getSector(s, openFile.pos / DATA_SIZE);
 			if (s <= 0) {
 				printf("ERROR: No free sectors.\n");
-				free(line);
 				return;
 			}
 			for (int i = 0; i < n; i++) {
@@ -387,7 +374,6 @@ void writeCmd(char *line) {
 					s = sector[s].data.frwdf;
 					if (s <= 0) {
 						printf("ERROR: No free sectors.\n");
-						free(line);
 						return;
 					}
 				}
@@ -402,7 +388,6 @@ void writeCmd(char *line) {
 	}
 
 	printf("%d bytes written.\n", n);
-	free(line);
 }
 
 
